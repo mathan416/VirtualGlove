@@ -21,29 +21,31 @@ Normal installation or validation errors trigger recovery immediately. Pairing c
 
 ## Buster package source moved
 
-An older RetroPie image may stop during installation with a message that
-`raspbian.raspberrypi.org/raspbian buster` has no Release file. Buster has moved
-to Raspbian's legacy archive. This is an operating-system package-source issue,
-not a VirtualGlove package failure. The installer detects it before changing
-the VirtualGlove payload.
+Raspbian Buster, used by older RetroPie images, has moved to Raspbian's legacy
+archive, and its old address no longer works. The VirtualGlove installer fixes
+this itself: it changes `raspbian.raspberrypi.org/raspbian` to
+`legacy.raspbian.org/raspbian` in active Buster entries, then continues. It
+prints an **ACTION** line naming each file it changed and its backup. Other
+repositories, including `archive.raspberrypi.org/debian`, are left alone. The
+corrected source stays in place even if a later installation step fails.
 
-A newly imaged, supported RetroPie system is the best long-term fix. To keep an
-existing Buster cabinet running, back up its source list and replace only the
-retired Raspbian host:
+VirtualGlove 0.8.3 and earlier stop and ask you to make the change. Rerun the
+latest installer, or make it yourself:
 
 ```sh
 sudo cp /etc/apt/sources.list /etc/apt/sources.list.before-virtualglove
 sudo sed -i \
-  's|http://raspbian.raspberrypi.org|https://legacy.raspbian.org|g' \
+  '/^deb.*buster/s|raspbian.raspberrypi.org/raspbian|legacy.raspbian.org/raspbian|' \
   /etc/apt/sources.list
-sudo apt-get update
+sudo apt-get -o Acquire::AllowReleaseInfoChange::Suite=true update
 ```
 
-If the installer's message names a file under `/etc/apt/sources.list.d/`, back
-up and make the same host-only replacement in that file. **Do not replace
-`archive.raspberrypi.org/debian`**; it is a different Raspberry Pi repository.
-After `apt-get update` succeeds, rerun the same RetroPie installer. Existing
-pairing and settings remain intact.
+If the message names a file under `/etc/apt/sources.list.d/`, back up and change
+that file instead. **Do not replace `archive.raspberrypi.org/debian`**; it is a
+different Raspberry Pi repository. Then rerun the installer. Existing pairing
+and settings remain intact.
+
+A newly imaged, supported RetroPie system is the best long-term fix.
 
 ## The website will not open
 

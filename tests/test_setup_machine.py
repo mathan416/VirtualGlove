@@ -124,22 +124,59 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(compose.read_text(), deployed)
             self.assertEqual(deployed.count("- 8100:8088"), 1)
 
-    def test_retired_buster_source_is_detected_without_touching_pi_archive(self):
-        sources = [
-            ("/etc/apt/sources.list",
-             "deb http://raspbian.raspberrypi.org/raspbian buster main contrib\n"
-             "deb http://archive.raspberrypi.org/debian buster main\n"),
-            ("/etc/apt/sources.list.d/current.list",
-             "deb http://deb.debian.org/debian bookworm main\n"),
-        ]
-        self.assertEqual(setup.retired_buster_sources(sources), ["/etc/apt/sources.list"])
-        repaired = sources[0][1].replace(
-            "http://raspbian.raspberrypi.org/raspbian",
-            "https://legacy.raspbian.org/raspbian")
-        self.assertEqual(setup.retired_buster_sources([("repaired", repaired)]), [])
+    def test_retired_buster_source_moves_without_touching_anything_else(self):
+        original = (
+            "# deb http://raspbian.raspberrypi.org/raspbian buster main\n"
+            "deb http://raspbian.raspberrypi.org/raspbian/ buster main contrib # see raspbian.raspberrypi.org/raspbian\n"
+            "deb-src [arch=armhf] http://raspbian.raspberrypi.org/raspbian/ buster main\n"
+            "deb http://archive.raspberrypi.org/debian buster main\n"
+            "deb http://raspbian.raspberrypi.org/raspbian bullseye main\n")
+        expected = (
+            "# deb http://raspbian.raspberrypi.org/raspbian buster main\n"
+            "deb http://legacy.raspbian.org/raspbian/ buster main contrib # see raspbian.raspberrypi.org/raspbian\n"
+            "deb-src [arch=armhf] http://legacy.raspbian.org/raspbian/ buster main\n"
+            "deb http://archive.raspberrypi.org/debian buster main\n"
+            "deb http://raspbian.raspberrypi.org/raspbian bullseye main\n")
+        self.assertEqual(setup.legacy_buster_source(original), expected)
+        self.assertEqual(setup.legacy_buster_source(expected), expected)
 
-    def test_retropie_source_preflight_fails_before_writes(self):
-        """An obsolete package source must leave current configuration untouched."""
+    def test_retired_buster_deb822_stanza_moves_alone(self):
+        stanza = ("Types: deb\nSuites: %s\n# http://raspbian.raspberrypi.org/raspbian\n"
+                  "URIs: http://%s/raspbian\nComponents: main\n")
+        old, new = "raspbian.raspberrypi.org", "legacy.raspbian.org"
+        original = stanza % ("buster", old) + "\n" + stanza % ("bookworm", old)
+        self.assertEqual(setup.legacy_buster_source(original),
+                         stanza % ("buster", new) + "\n" + stanza % ("bookworm", old))
+
+    def test_retired_buster_repair_backs_up_and_runs_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            sources = root / "etc/apt/sources.list"
+            sources.parent.mkdir(parents=True)
+            original = (b"# caf\xe9\ndeb http://raspbian.raspberrypi.org/raspbian/ buster main\n")
+            sources.write_bytes(original)
+            sources.chmod(0o644)
+
+            def mapped(value):
+                path = Path(value)
+                return root / str(path).lstrip("/") if str(path).startswith("/etc/") else path
+
+            with patch.object(setup, "Path", side_effect=mapped), \
+                    patch.object(setup, "BACKUPS", root / "backups"), \
+                    patch("builtins.print") as output:
+                setup.repair_retropie_package_sources()
+                setup.repair_retropie_package_sources()
+            self.assertEqual(sources.read_bytes(),
+                             original.replace(b"raspbian.raspberrypi.org", b"legacy.raspbian.org"))
+            backup = root / "backups" / str(sources).lstrip("/")
+            self.assertEqual(backup.read_bytes(), original)
+            self.assertEqual(output.call_count, 1)
+
+    def test_retropie_repairs_package_sources_before_apt_update(self):
+        """The first apt command must already see the repaired source."""
+        class Stop(Exception):
+            pass
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
 
@@ -150,15 +187,22 @@ class SetupTests(unittest.TestCase):
                 return path
 
             mapped("/opt/retropie/configs/all").mkdir(parents=True)
+            sources = mapped("/etc/apt/sources.list")
+            sources.parent.mkdir(parents=True)
+            sources.write_text("deb http://raspbian.raspberrypi.org/raspbian/ buster main\n")
+
+            def run(*args):
+                self.assertEqual(args[0], "apt-get")
+                self.assertEqual(args[-1], "update")
+                self.assertIn("Acquire::AllowReleaseInfoChange::Suite=true", args)
+                self.assertIn("legacy.raspbian.org", sources.read_text())
+                raise Stop()
+
             with patch.object(setup, "Path", side_effect=mapped), \
-                    patch.object(
-                        setup, "check_retropie_package_sources",
-                        side_effect=ValueError("obsolete package source"),
-                    ), \
-                    patch.object(setup, "write_file") as write:
-                with self.assertRaisesRegex(ValueError, "obsolete package source"):
+                    patch.object(setup, "BACKUPS", root / "backups"), \
+                    patch.object(setup, "run", side_effect=run), patch("builtins.print"):
+                with self.assertRaises(Stop):
                     setup.install_retropie("virtualglove.local")
-            write.assert_not_called()
 
     def test_retropie_hook_preflight_fails_before_configuration_writes(self):
         """An incompatible cabinet hook must not change current configuration."""
@@ -177,7 +221,7 @@ class SetupTests(unittest.TestCase):
                 "#!/usr/bin/python3\nprint('custom cabinet hook')\n"
             )
             with patch.object(setup, "Path", side_effect=mapped), \
-                    patch.object(setup, "check_retropie_package_sources"):
+                    patch.object(setup, "repair_retropie_package_sources"):
                 with self.assertRaisesRegex(ValueError, "not a supported shell script"):
                     setup.install_retropie("virtualglove.local")
 

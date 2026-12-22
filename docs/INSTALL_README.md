@@ -166,10 +166,9 @@ curl -fLO https://github.com/mathan416/VirtualGlove/releases/latest/download/ins
 - The optional **VirtualGlove Calibration Test** can be added to the Ports menu
   now or on a later installer run.
 
-If an older Buster-based RetroPie reports that its Raspbian repository has no
-Release file, stop and follow
-[Buster package source moved](TROUBLESHOOTING.md#buster-package-source-moved),
-then run the installer again.
+On an older Buster-based RetroPie, the installer moves the retired Raspbian
+package source to its legacy archive and keeps a backup. See
+[Buster package source moved](TROUBLESHOOTING.md#buster-package-source-moved).
 
 #### What the installer configures
 

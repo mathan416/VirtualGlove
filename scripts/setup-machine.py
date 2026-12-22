@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: MIT
 # Full history: docs/CHANGELOG.md and Git history.
 # Change log:
+#   2026-12-22 - Moved retired Raspbian Buster package sources to the legacy archive automatically.
 #   2026-11-24 - Kept UNO Q install backups on /home instead of the small system disk.
 #   2026-11-24 - Kept only the newest routine backup after a successful run.
 #   2026-11-18 - Reported an unanswered UNO Q as an action instead of a failed install.
@@ -196,33 +197,57 @@ def valid_host(value):
     return value
 
 
-def retired_buster_sources(entries):
-    """Identify only obsolete Raspbian Buster hosts; Raspberry Pi's archive is separate."""
-    obsolete = []
-    for path, text in entries:
-        if (re.search(r"(?im)^\s*deb(?:-src)?\s+[^\n#]*raspbian\.raspberrypi\.org/raspbian[^\n#]*\bbuster\b", text)
-                or re.search(r"(?ims)^URIs:\s*https?://raspbian\.raspberrypi\.org/raspbian\s*$.*?^Suites:\s*[^\n]*\bbuster\b", text)):
-            obsolete.append(str(path))
-    return obsolete
+RETIRED_RASPBIAN = re.compile(r"(?i)\braspbian\.raspberrypi\.org/raspbian\b")
 
 
-def check_retropie_package_sources():
-    """Fail before apt changes when an EOL Buster source has moved to the legacy host."""
+def legacy_buster_source(text):
+    """Point active Raspbian Buster entries at the legacy archive; change nothing else.
+
+    Only the host changes. Comments, other releases and Raspberry Pi's separate
+    archive.raspberrypi.org repository keep their exact text.
+    """
+    legacy = "legacy.raspbian.org/raspbian"
+    result = []
+    # Blank lines separate deb822 stanzas; one-line "deb" entries stand alone.
+    for block in re.split(r"(\n[ \t]*\n)", text):
+        lines = block.splitlines(True)
+        stanza = re.search(r"(?im)^Suites:[^\n#]*\bbuster\b", block) is not None
+        in_uris = False
+        for index, line in enumerate(lines):
+            if line.lstrip().startswith("#"):
+                continue
+            if re.match(r"(?i)\s*deb(?:-src)?\s", line):
+                entry = line.partition("#")[0]
+                if re.search(r"(?i)\sbuster\b", entry):
+                    lines[index] = RETIRED_RASPBIAN.sub(legacy, entry) + line[len(entry):]
+                continue
+            if not line[:1].isspace():
+                in_uris = line.lower().startswith("uris:")
+            if stanza and in_uris:
+                lines[index] = RETIRED_RASPBIAN.sub(legacy, line)
+        result.append("".join(lines))
+    return "".join(result)
+
+
+def repair_retropie_package_sources():
+    """Move retired Buster package sources to the legacy archive, keeping a backup."""
     paths = [Path("/etc/apt/sources.list")]
     directory = Path("/etc/apt/sources.list.d")
     if directory.is_dir():
         paths.extend(sorted(directory.glob("*.list")))
         paths.extend(sorted(directory.glob("*.sources")))
-    entries = [(path, path.read_text(errors="replace")) for path in paths
-               if path.is_file() and not path.is_symlink()]
-    obsolete = retired_buster_sources(entries)
-    if obsolete:
-        raise ValueError(
-            "Raspberry Pi OS Buster's Raspbian repository moved to legacy.raspbian.org. "
-            "Back up and update only raspbian.raspberrypi.org/raspbian in "
-            + ", ".join(obsolete)
-            + "; do not change archive.raspberrypi.org. Then run sudo apt-get update and retry. "
-              "See docs/INSTALL_README.md or docs/TROUBLESHOOTING.md.")
+    for path in paths:
+        if not path.is_file() or path.is_symlink():
+            continue
+        # Round-trip any non-UTF-8 bytes in comments unchanged.
+        text = path.read_bytes().decode("utf-8", "surrogateescape")
+        repaired = legacy_buster_source(text)
+        if repaired == text:
+            continue
+        write_file(path, repaired.encode("utf-8", "surrogateescape"),
+                   path.stat().st_mode & 0o777)
+        print("ACTION  Raspbian Buster moved to legacy.raspbian.org; updated " + str(path)
+              + ". Previous copy: " + str(BACKUPS / str(path).lstrip("/")))
 
 
 def install_retropie(peer):
@@ -230,9 +255,6 @@ def install_retropie(peer):
     base = Path("/opt/retropie/configs/all")
     if not base.is_dir():
         raise ValueError("RetroPie configuration directory is missing")
-    # Detect an unusable package source before creating the renamed config tree
-    # or touching any other VirtualGlove-managed file.
-    check_retropie_package_sources()
     # Preflight hook compatibility before migrating configuration, installing
     # packages, or changing any VirtualGlove-managed file.
     hooks = []
@@ -249,7 +271,10 @@ def install_retropie(peer):
             print("ACTION  Existing launcher destination preserved; edit launcher.json if changing machines.")
     if not launcher.exists() and not peer:
         raise ValueError("First installation requires --peer YOUR-UNO-Q.local")
-    run("apt-get", "update")
+    repair_retropie_package_sources()
+    # Old images still remember Buster's earlier suite label, and their apt-get
+    # refuses the relabelled archive. Signatures and codenames are still checked.
+    run("apt-get", "-o", "Acquire::AllowReleaseInfoChange::Suite=true", "update")
     run("apt-get", "install", "-y", "python3", "python3-evdev", "openssl", "avahi-daemon", "libnss-mdns")
     ensure_retropie_config_ownership(Path("/opt/retropie"))
     run("systemctl", "enable", "--now", "avahi-daemon")

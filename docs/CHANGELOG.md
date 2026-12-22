@@ -15,6 +15,7 @@ result before naming the underlying mechanism.
 ### Fixed
 
 - Controller Router no longer leaves hidden `.connections.json.*` temporary files on the UNO Q. A write cut short when the portal stopped left one behind; the next write now removes any older than a minute.
+- Installing on an older RetroPie image no longer stops because Raspbian Buster's package repository moved. The installer now switches active Buster entries to `legacy.raspbian.org`, keeps a backup, and continues.
 
 ## [0.8.3] - 2026-11-24
 
