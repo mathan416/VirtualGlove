@@ -53,9 +53,9 @@ assuming that the more technical reader or larger buffer count is faster.
 
 ## Joystick-style input: directions and buttons
 
-With FCEUmm, the console exposes VirtualGlove as RetroPad input. Generic
-RetroPie uses a separate **VirtualGlove** virtual gamepad unless optional
-Controller Router is enabled. Recalbox and Batocera use Controller Router's
+With FCEUmm, the console exposes VirtualGlove as RetroPad input. An older
+RetroPie setup without Controller Router uses a separate **VirtualGlove** virtual
+gamepad. New RetroPie installations, Recalbox and Batocera use Controller Router's
 enabled **VirtualGlove Merged Player 1–4** outputs, combining assigned physical
 controllers and gestures while leaving the original pads in charge of the
 frontend. LaunchBox retains physical XInput plus a loopback Network RetroPad

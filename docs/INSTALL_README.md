@@ -47,7 +47,7 @@ Recovery covers the controller installation. It does not undo operating-system p
 
 | Platform | Where you install | How Player 1 works |
 | --- | --- | --- |
-| RetroPie | Raspberry Pi terminal | VirtualGlove normally appears beside your physical controller. Optional Controller Router can combine and assign physical controllers and VirtualGlove. |
+| RetroPie | Raspberry Pi terminal | Controller Router starts with VirtualGlove and your physical controller on Player 1; Setup can later assign Players 1–4. |
 | Recalbox 10.x | Recalbox terminal as `root` | Controller Router initially preserves your selected physical controller and VirtualGlove as merged Player 1; Setup can later assign Players 1–4. |
 | Batocera 38 or newer | Batocera terminal as `root` | Controller Router initially preserves your selected physical controller and VirtualGlove as merged Player 1; Setup can later assign Players 1–4. |
 | LaunchBox | Windows PowerShell | Your physical XInput controller remains available while VirtualGlove supplies a managed RetroArch controller. |
@@ -162,7 +162,8 @@ curl -fLO https://github.com/mathan416/VirtualGlove/releases/latest/download/ins
 - If Super Glove Ball is registered, the installer can add the optional
   `lr-nestopia-powerglove` core packaged for RetroArch's actual processor ABI.
   It verifies and load-checks the core first; declining or an incompatible core
-  leaves FCEUmm available.
+  leaves FCEUmm available. Choose **yes** if you want hand-tracked glove control;
+  FCEUmm plays the game in joystick mode only.
 - The optional **VirtualGlove Calibration Test** can be added to the Ports menu
   now or on a later installer run.
 
@@ -172,14 +173,10 @@ package source to its legacy archive and keeps a backup. See
 
 #### What the installer configures
 
-VirtualGlove appears as a separate game controller. Your physical controller
-remains available for menus and gameplay. Registered games tell VirtualGlove
-which profile to use, and game exit safely releases all controls.
+Your physical controller remains available for menus and gameplay. Registered
+games tell VirtualGlove which profile to use, and game exit safely releases all
+controls.
 
-The VirtualGlove development arcade cabinet uses optional Controller Router to
-combine its two I-PAC interfaces, supported 8BitDo controllers, and
-VirtualGlove into shared arcade-player devices. Its original cabinet merger is
-retained as a tested rollback reference, but is no longer the active path.
 A new RetroPie installation enables Controller Router for NES and assigns
 VirtualGlove to **Player 1**, together with your connected gamepad. Upgrades keep
 a player you already chose, and set Player 1 if VirtualGlove had none. An upgrade
@@ -187,7 +184,9 @@ that never used Router keeps its separate controllers. See
 [Controller Router](CONTROLLER_ROUTER.md) to change players.
 
 For Super Glove Ball, FCEUmm is the safe fallback. To use native glove control,
-choose `lr-nestopia-powerglove` for that ROM from RetroPie's launch menu.
+choose `lr-nestopia-powerglove` for that ROM from RetroPie's launch menu. If the
+menu does not list it, see
+[Super Glove Ball uses the wrong core](#super-glove-ball-uses-the-wrong-core).
 
 #### Checkpoint
 
@@ -682,7 +681,7 @@ On RetroPie, Recalbox, or Batocera with Controller Router enabled, close every
 RetroArch game and use Setup's **Controller Router** card. Assign the controller
 to the intended player, save, and run the ten-second controller check. A red
 Player 1 warning means no physical Player 1 controller can carry the platform
-hotkey. On ordinary RetroPie without Router, or on LaunchBox, use the platform's
+hotkey. On an older RetroPie setup without Router, or on LaunchBox, use the platform's
 normal controller assignment while keeping VirtualGlove's managed entry intact.
 
 ### Super Glove Ball uses the wrong core
@@ -692,6 +691,11 @@ RetroPie, choose `lr-nestopia-powerglove` from the per-ROM launch menu. On
 Recalbox, Batocera, or LaunchBox, restart the platform integration after adding
 the ROM and confirm that no explicit per-game emulator choice overrides the
 automatic selection. FCEUmm remains a safe fallback.
+
+If RetroPie's launch menu does not list `lr-nestopia-powerglove`, the core is not
+installed. Close the game, rerun the RetroPie installer, and choose **yes** when it
+offers the core. Installers downloaded before 22 December 2026 could not install it
+on a Raspberry Pi 3 with 32-bit Buster; download the current one.
 
 ### Installation stops partway through
 

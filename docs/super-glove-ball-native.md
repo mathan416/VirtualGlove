@@ -80,6 +80,7 @@ claim for another revision.
 | Platform | Native Super Glove Ball evidence |
 | --- | --- |
 | RetroPie | Completed cabinet play confirms detection, Start, continuous movement, depth, grab/throw, Robo-Bullet, and Power Punch. |
+| RetroPie, 32-bit Buster on Raspberry Pi 3 | Native gameplay passed with the packaged `armv8_32` core and VirtualGlove on Player 1 (2026-12-22). |
 | Recalbox 10.1 `rpizero2` on Raspberry Pi 3 | Native gameplay, simultaneous physical-joypad use, and reboot persistence passed. Other packaged Recalbox targets retain their own hardware-validation requirement. |
 | Batocera 43u.1 x86-64 | The installer resolved, verified, and load-tested the packaged x86-64 core and pairing passed. Physical native gameplay on this machine has not yet been recorded. |
 | LaunchBox on Windows x86-64 | Native gameplay passed through the separately named DLL. VirtualGlove movement worked, and the physical gamepad supplied Start during diagnosis before the corrected V-sign Start path also passed. |
@@ -166,7 +167,9 @@ Super Glove Ball ROM. The release carries separate ARMv6, ARMv7, 32-bit ARMv8,
 ARM64, and x86-64 builds with matching source archives. Selection follows the
 actual RetroArch ELF format rather than the kernel name—important when a
 64-bit Pi kernel runs 32-bit RetroArch—and then distinguishes the ARM CPU
-generation. The selected core's checksum, source archive, ELF identity,
+generation. A 32-bit kernel reports an ARMv8 board such as the Pi 3 as
+architecture 7, so its `crc32` CPU feature identifies it instead. If the ARMv7
+build cannot load, as on Buster, the installer tries the ARMv6 build. The selected core's checksum, source archive, ELF identity,
 libretro API, and `Nestopia PowerGlove` name are verified before installation.
 
 An upgrade refreshes an already installed native core without asking the user

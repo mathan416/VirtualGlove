@@ -1818,7 +1818,9 @@ this state **Mapping refreshed**. An incomplete or ambiguous live mapping makes
 only that source unavailable rather than guessing or reusing unsafe button
 numbers. A
 source may appear in only one player. `virtualglove_player` is `null` or one
-slot from 1–4. Enabled outputs are the slots with at least one physical source
+slot from 1–4. The console installers set it to 1 when it is `null` or the
+document is new, and keep any slot already chosen; a RetroPie upgrade without a
+document stays unrouted. Enabled outputs are the slots with at least one physical source
 or the assigned VirtualGlove slot.
 
 Remote Setup uses `/inputs` on TCP 55358 with `virtualglove-inputs/1`. Saves
@@ -2061,7 +2063,7 @@ they may still perform their normal work.
 | `scripts/check-source-docs.py` | No flags or positional arguments | Checks source headers and docstrings; returns `0` on success or `1` on failure. |
 | `scripts/build-docs-pdf.py` | No flags or positional arguments | Rebuilds all registered PDF editions; requires ReportLab. Use only when ready to regenerate the PDFs. |
 | `scripts/build-nestopia-powerglove.sh` | Optional build-directory positional argument | Clones a pinned official Nestopia revision, applies the isolated native-compatibility patch, and builds the separately named VirtualGlove native core. It does not install the core by itself. |
-| `scripts/verify-retropie-native-core.py` | Required `--manifest` and exactly one of `--target` or `--machine`; optional `--runtime`, `--cpuinfo`, `--core`, `--load`, or `--resolve-core` | Resolves the package from RetroArch's actual ELF ABI before the kernel name, distinguishes ARMv6, ARMv7, and 32-bit ARMv8, and verifies the binary, matching GPL source archive, checksums, ELF identity, libretro API, and `Nestopia PowerGlove` identity. |
+| `scripts/verify-retropie-native-core.py` | Required `--manifest` and exactly one of `--target` or `--machine`; optional `--runtime`, `--cpuinfo`, `--core`, `--load`, or `--resolve-core` | Resolves the package from RetroArch's actual ELF ABI before the kernel name, distinguishes ARMv6, ARMv7, and 32-bit ARMv8 (including a Pi 3 whose 32-bit kernel reports architecture 7), and verifies the binary, matching GPL source archive, checksums, ELF identity, libretro API, and `Nestopia PowerGlove` identity. `--resolve-core --load` prints the first core that loads, trying ARMv6 after ARMv7. |
 | `scripts/build-recalbox-nestopia-powerglove.sh` | `RECALBOX_SOURCE TARGET [DESTINATION]` | Uses Recalbox's official container and Buildroot Nestopia recipe with a source override. Accepts all seven Recalbox 10.x targets, requires an exact release tag, and accumulates target/version artifacts in one manifest. |
 | `scripts/build-recalbox-native-matrix.sh` | `RECALBOX_SOURCE [DESTINATION]` | Builds all seven targets from one exact Recalbox release tree. Use the single-target builder for a public target that remains on a different Recalbox release. |
 | `.github/workflows/recalbox-native-cores.yml` | Manual `recalbox_version` input | Builds the seven targets as isolated parallel jobs and retains each core, corresponding source archive, and target-specific manifest for review. It never publishes or deploys them. |
@@ -2855,6 +2857,7 @@ package coverage:
 | Platform | Physical validation completed | Still platform-specific |
 | --- | --- | --- |
 | Controller and RetroPie | Fresh install and v0.4.2 upgrade paths, FCEUmm games, native Super Glove Ball, pairing, and preserved player/device data | Repeat after relevant installer, transport, or core changes. |
+| RetroPie, 32-bit Buster on Raspberry Pi 3 | Native Super Glove Ball with the packaged `armv8_32` core and VirtualGlove on Player 1 | The `armv7` core does not load on Buster; its `armv6` fallback needs a check on an ARMv7 board such as an early Raspberry Pi 2. |
 | Recalbox 10.1 `rpizero2` on Raspberry Pi 3 | Super Mario Bros. through FCEUmm, native Super Glove Ball, simultaneous physical-joypad use, and reboot persistence | The other six packaged targets still require their own hardware checks. |
 | Batocera 43u.1 x86-64 | Installation, persistent startup integration, architecture resolution, native-core verification/load test, and secure pairing | FCEUmm and native Super Glove Ball physical gameplay remain to be completed on this machine; the other packaged architectures also require target hardware checks. |
 | LaunchBox on Windows x86-64 | Installation and wrapped launch, Super Mario Bros. through the Network RetroPad, native Super Glove Ball, Start-path correction, directional holds/releases, and physical-gamepad availability | Repeat after relevant Windows, RetroArch, wrapper, firewall, or native-core changes. |
@@ -3130,9 +3133,9 @@ the current installer. Current builds keep native gestures on the guarded Power
 Glove channel instead of also sending ordinary RetroPad input. Dashboard recognition plus a working physical joypad does not
 by itself prove that an older Windows receiver has this correction.
 
-On generic RetroPie, confirm the separate `VirtualGlove` input device and its
-Player 1 mapping. If optional Controller Router is enabled—or on Recalbox and
-Batocera—open its Setup card or run `virtualglove-controller-router check`.
+On an older RetroPie setup without Controller Router, confirm the separate
+`VirtualGlove` input device and its Player 1 mapping. With Router—the default for
+new RetroPie installations, Recalbox and Batocera—open its Setup card or run `virtualglove-controller-router check`.
 Confirm each saved source is connected, every enabled **VirtualGlove Merged
 Player 1–4** output exists, and the current RetroArch player indexes are assigned.
 Merged devices are intentionally neutral in EmulationStation and become active

@@ -238,7 +238,8 @@ The optional RetroPie installation verifies the packaged core and matching
 source archive for the host processor. The installer places `COPYING`, this
 notice, and the modification ledger beside the installed binary. The exact
 physically validated Pi 4 binary remains a separate 32-bit ARMv8 artifact;
-original Pi 2 hardware receives the ARMv7 build instead. Stock Nestopia is
+the Pi 3 uses it too. Original Pi 2 hardware receives the ARMv7 build, or the
+ARMv6 build where the ARMv7 one cannot load. Stock Nestopia is
 never replaced.
 
 For every additional prebuilt core, produce a separately identified artifact

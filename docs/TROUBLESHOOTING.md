@@ -145,9 +145,10 @@ adding a runtime setting to `device.json`.
 2. Choose your player. Use **Centre hand** if you moved the camera or changed your playing position.
 3. Choose **Start controller** on Dashboard.
 4. Open **Setup** and check the console connection. If it asks you to pair again, complete pairing before continuing.
-5. Check that the game's filename is in your game registry. A zipped game and an unzipped game need their own entries.
-6. For Super Glove Ball's hand controls, select **Nestopia (VirtualGlove)** on your console. For joystick controls, select **FCEUmm**.
-7. After the game appears, rest your hand in the centre once, then try moving it.
+5. In Router **Setup > Players**, check that **VirtualGlove player** is **Player 1**, not **Unassigned**. Exit the game before changing it.
+6. Check that the game's filename is in your game registry. A zipped game and an unzipped game need their own entries.
+7. For Super Glove Ball's hand controls, select **Nestopia (VirtualGlove)** on your console. For joystick controls, select **FCEUmm**.
+8. After the game appears, rest your hand in the centre once, then try moving it.
 
 If you just added the game, refresh your console's game list. On Recalbox or Batocera, restart the console after registering Super Glove Ball so its special emulator choice appears.
 

@@ -223,9 +223,9 @@ sockets. These functions are kept separate from camera inference.
    unrelated virtual gamepad; other profiles preserve virtual-gamepad behaviour.
    It creates the real virtual controller when the first accepted packet arrives.
 
-8. Linux `uinput` exposes the virtual gamepad. Standard RetroPie consumes it as
-   a separate controller; the optional RetroPie arcade-cabinet merger can first
-   combine it with I-PAC and 8BitDo sources. Recalbox and Batocera publish their
+8. Linux `uinput` exposes the virtual gamepad. New RetroPie installations route
+   it through Controller Router to Player 1; an older RetroPie setup without
+   Router consumes it as a separate controller. Recalbox and Batocera publish their
    separately implemented merged Player 1. RetroArch then applies its configured
    input mapping before the game consumes the state.
 
@@ -397,7 +397,7 @@ VirtualGlove through a loopback Network RetroPad.
 
 On routed RetroPie, Recalbox, and Batocera, one persistent Controller Router service creates the
 enabled **VirtualGlove Merged Player 1–4** outputs before gameplay. The initial
-installation preserves the selected Player 1 arrangement; Setup can later
+installation puts VirtualGlove on Player 1 beside a physical pad; Setup can later
 assign several configured physical sources to a player and the one VirtualGlove
 to exactly one slot. The record keeps each source's last validated
 EmulationStation mapping. While idle and immediately before a supported launch,

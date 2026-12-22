@@ -34,7 +34,7 @@ Use **Systems** to choose where these player assignments apply. Router can handl
 
 Keep a physical pad on **Player 1** for menu and exit hotkeys. VirtualGlove's Select gesture is the game's Select button, not an exit hotkey.
 
-A standard RetroPie installation can instead use the separate VirtualGlove gamepad. Recalbox and Batocera use Router. LaunchBox uses its separate Windows controller connection. Follow the [installation guide](INSTALL_README.md) for your platform.
+New RetroPie installations, Recalbox, and Batocera use Router, with VirtualGlove on Player 1. An older RetroPie setup without Router keeps the separate VirtualGlove gamepad. LaunchBox uses its separate Windows controller connection. Follow the [installation guide](INSTALL_README.md) for your platform.
 
 ## Play native Super Glove Ball
 

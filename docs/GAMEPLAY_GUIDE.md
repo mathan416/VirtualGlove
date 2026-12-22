@@ -645,9 +645,10 @@ supplies movement or menu combinations. Shared gesture Start, Select, and Menu
 Guard remain available, but camera movement never sends a D-pad direction.
 Recalbox and Batocera provide this combination through Controller Router's
 enabled **VirtualGlove Merged Player 1–4** outputs; assign both sources to the
-same player in Setup. Routed RetroPie uses the same model. LaunchBox combines physical XInput with its loopback
-RetroPad while retaining real keys as a backup. Generic RetroPie exposes
-VirtualGlove as a separate gamepad unless optional Controller Router is enabled.
+same player in Setup. RetroPie with Controller Router, the default for new installations, uses the same
+model. LaunchBox combines physical XInput with its loopback
+RetroPad while retaining real keys as a backup. An older RetroPie setup without
+Router exposes VirtualGlove as a separate gamepad.
 On a routed console, each game begins with physical controls available and
 VirtualGlove neutral. Rest the hand at centre once before the first gesture;
 Router will not replay a direction or button held in the frontend.
@@ -681,7 +682,7 @@ and authenticated game session but neutralizes VirtualGlove D-pad, A, B, Start,
 and Select. No calibration or player data is erased.
 The physical pad remains available to its merged Libretro player on Recalbox,
 Batocera, and routed RetroPie, and remains available through XInput on LaunchBox.
-On generic RetroPie without Router, verify its separate controller assignment.
+On an older RetroPie setup without Router, verify its separate controller assignment.
 
 **First round:**
 
