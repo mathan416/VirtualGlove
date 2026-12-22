@@ -180,10 +180,11 @@ The VirtualGlove development arcade cabinet uses optional Controller Router to
 combine its two I-PAC interfaces, supported 8BitDo controllers, and
 VirtualGlove into shared arcade-player devices. Its original cabinet merger is
 retained as a tested rollback reference, but is no longer the active path.
-Router is not enabled by the normal RetroPie installer. Most RetroPie systems
-should keep the separate-controller arrangement above. See [VirtualGlove Input
-Modes](CONTROLLER_ROUTER.md)
-for the two designs and when each is appropriate.
+A new RetroPie installation enables Controller Router for NES and assigns
+VirtualGlove to **Player 1**, together with your connected gamepad. Upgrades keep
+a player you already chose, and set Player 1 if VirtualGlove had none. An upgrade
+that never used Router keeps its separate controllers. See
+[Controller Router](CONTROLLER_ROUTER.md) to change players.
 
 For Super Glove Ball, FCEUmm is the safe fallback. To use native glove control,
 choose `lr-nestopia-powerglove` for that ROM from RetroPie's launch menu.

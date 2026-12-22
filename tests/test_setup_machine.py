@@ -225,6 +225,52 @@ class SetupTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "not a supported shell script"):
                     setup.install_retropie("virtualglove.local")
 
+    def test_virtualglove_defaults_to_player_one_in_either_install_order(self):
+        """R.O.B. Vision's unassigned Router file and a missing one both end on Player 1."""
+        def pad(name, identity):
+            return {"id": identity, "name": name, "guid": "0" * 32, "vendor": "054c",
+                    "product": "05c4", "version": "8111", "uniq": "", "phys": "",
+                    "mapping": [{"name": "a", "type": "button", "code": 0, "value": 1}]}
+
+        gamepad, buddy = pad("Gamepad", "one"), pad("R.O.B. Vision Controller 2", "two")
+        glove = pad("VirtualGlove", "three")
+        router = setup.controller_router_module()
+
+        def names(data):
+            return {entry["player"]: [item["name"] for item in entry["sources"]]
+                    for entry in data["players"]}
+
+        def existing(player, *players):
+            return {"format": 2, "platform": "retropie", "players": list(players),
+                    "virtualglove_player": player, "physical_scope": "nes"}
+
+        buddy_slot = {"player": 2, "sources": [router._saved_source(buddy)]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path, es_inputs = root / "controller-router.json", root / "es_input.cfg"
+            es_inputs.write_text("<inputList/>")
+            for start, connected, player, slots in (
+                    (None, [glove, gamepad, buddy], 1, {1: ["Gamepad"]}),
+                    (existing(None, buddy_slot), [buddy, gamepad], 1,
+                     {1: ["Gamepad"], 2: [buddy["name"]]}),
+                    (existing(None, buddy_slot), [buddy], 1, {2: [buddy["name"]]}),
+                    (existing(3, buddy_slot), [buddy, gamepad], 3, {2: [buddy["name"]]})):
+                with self.subTest(start=start, connected=len(connected)):
+                    path.unlink() if path.exists() else None
+                    if start is not None:
+                        path.write_text(json.dumps(start))
+                    with patch.object(setup, "BACKUPS", root / "backups"), \
+                            patch.object(router, "controller_candidates", return_value=connected), \
+                            patch("builtins.print") as output:
+                        setup.default_virtualglove_player("retropie", path, es_inputs)
+                        saved = json.loads(path.read_text())
+                        setup.default_virtualglove_player("retropie", path, es_inputs)
+                        self.assertEqual(json.loads(path.read_text()), saved)
+                    self.assertEqual(saved["virtualglove_player"], player)
+                    self.assertEqual(names(saved), slots)
+                    said = " ".join(str(call) for call in output.call_args_list)
+                    self.assertEqual("No gamepad is assigned" in said, player == 1 and 1 not in slots)
+
     def test_unoq_startup_requires_matching_matrix_firmware(self):
         import io
         matched = io.BytesIO(b'{"firmware":{"state":"matched"}}')

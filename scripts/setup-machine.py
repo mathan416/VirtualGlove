@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: MIT
 # Full history: docs/CHANGELOG.md and Git history.
 # Change log:
+#   2026-12-22 - Assigned VirtualGlove to Player 1 by default in every install order.
 #   2026-12-22 - Moved retired Raspbian Buster package sources to the legacy archive automatically.
 #   2026-11-24 - Kept UNO Q install backups on /home instead of the small system disk.
 #   2026-11-24 - Kept only the newest routine backup after a successful run.
@@ -265,6 +266,7 @@ def install_retropie(peer):
         text = path.read_text() if path.exists() else ""
         hooks.append((path, hook_content(text, action)))
     launcher = Path("/etc/virtualglove/launcher.json")
+    first_install = not launcher.exists()
     if launcher.exists():
         current = json.loads(launcher.read_text())
         if peer and current.get("uno_q") != peer:
@@ -332,6 +334,10 @@ def install_retropie(peer):
     run("systemctl", "enable", "--now", "virtualglove-games.service")
     run("systemctl", "restart", "virtualglove-games.service")
     router_config = Path("/etc/virtualglove/controller-router.json")
+    # An upgrade that never used Router keeps its separate controllers.
+    if first_install or router_config.is_file():
+        default_virtualglove_player(
+            "retropie", router_config, Path(controller_router_settings("retropie")["es_inputs"]))
     if router_config.is_file():
         run("systemctl", "enable", "--now", "virtualglove-controller-router.service")
         run("systemctl", "restart", "virtualglove-controller-router.service")
@@ -665,6 +671,21 @@ def controller_router_module():
     return controller_router
 
 
+def default_virtualglove_player(platform, path, es_inputs):
+    """Assign VirtualGlove to Player 1 when no player is chosen for it."""
+    router = controller_router_module()
+    current = router.load_config(path) if path.is_file() else None
+    candidates = router.controller_candidates(es_inputs) if es_inputs.is_file() else []
+    updated = router.default_virtualglove(current, platform, candidates)
+    if updated == current:
+        return
+    write_file(path, json.dumps(updated, indent=2) + "\n", 0o600)
+    print("PASS  VirtualGlove is assigned to Player 1")
+    if not any(entry["player"] == 1 and entry["sources"] for entry in updated["players"]):
+        print("ACTION  No gamepad is assigned to Player 1. Configure one in EmulationStation, "
+              "then assign it under Players and Systems so you can exit games.")
+
+
 def merged_controller_paths(platform):
     """Return the platform's frontend map and saved Player 1 record paths."""
     if platform == "recalbox":
@@ -703,6 +724,7 @@ def configure_merged_player1(platform, requested=None):
         selected = saved
         router = controller_router_module()
         router.migrate_player1(config, config.with_name(router.CONFIG_NAME), platform)
+        default_virtualglove_player(platform, config.with_name(router.CONFIG_NAME), es_inputs)
         return selected
     candidate = merged.choose_controller(
         merged.controller_candidates(es_inputs), requested=requested)
@@ -723,6 +745,9 @@ def configure_merged_player1(platform, requested=None):
                if router_path.exists() and "physical_systems" in router.load_config(router_path) else {}),
         })
         write_file(router_path, json.dumps(routed, indent=2) + "\n")
+    else:
+        # R.O.B. Vision may have created the file before VirtualGlove existed.
+        default_virtualglove_player(platform, router_path, es_inputs)
     return data
 
 
@@ -1172,6 +1197,8 @@ def check_retropie(report):
                                                           "virtualglove-controller-router.service"])
             report.check("Controller Router receiver socket available",
                          Path("/run/virtualglove/controller-router.sock").is_socket())
+            report.check("VirtualGlove has a player (choose one under Players and Systems)",
+                         bool(json.loads(router.read_text()).get("virtualglove_player")), pending=True)
         report.command("Receiver service running", ["systemctl", "is-active", "--quiet", "virtualglove-receiver.service"])
         report.command("Games service running", ["systemctl", "is-active", "--quiet", "virtualglove-games.service"])
     for action in ("start", "end"):

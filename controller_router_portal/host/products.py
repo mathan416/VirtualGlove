@@ -18,6 +18,10 @@ IMAGE = "ghcr.io/arduino/app-bricks/python-apps-base:0.13.2"
 BASE_REPOSITORY = IMAGE.rsplit(":", 1)[0]
 # The oldest base image these runtimes have been run on.
 OLDEST_BASE = (0, 12, 0)
+# How to recognise a python-apps-base image that has lost its name: App Lab's
+# label, and the last build step, which any image built on top of it lacks.
+BASE_SOURCE = "https://github.com/arduino/app-bricks-py"
+BASE_LAST_STEP = 'ENTRYPOINT ["/run.sh"]'
 APP_LAB_ROUTER = "controller-router-main-1"
 APP_LAB_PROJECTS = ("virtualglove", "rob-vision")
 ENTRY_PROJECT = "uno-controller-router-entry"
@@ -210,13 +214,16 @@ def start(name: str, image: str | None = None) -> None:
 
 
 def retire_old_base_images(image: str | None = None) -> list[str]:
-    """Remove python-apps-base tags older than image that no running container uses.
+    """Remove python-apps-base images older than image that no container uses.
+
+    An App Lab update can leave its previous base image without a tag, so
+    untagged ones are recognised by App Lab's label and build step.
 
     Exited containers of the products' own App Lab projects are removed first,
-    since App Lab recreates them on its next start. A tag whose image any other
+    since App Lab recreates them on its next start. An image any other
     container still uses, running or not, is kept, and nothing is forced: a kept
-    tag is retried at the next start. Newer tags belong to App Lab and are
-    always kept.
+    image is retried at the next start. Newer images belong to App Lab and
+    are always kept.
     """
     current = _base_version((image or base_image()).rsplit(":", 1)[1])
 
@@ -224,15 +231,31 @@ def retire_old_base_images(image: str | None = None) -> list[str]:
         return subprocess.run(["docker", *arguments], text=True, capture_output=True,
                               check=False, timeout=120)
 
+    def outdated(tag: str) -> bool:
+        version = _base_version(tag)
+        return current is not None and version is not None and version < current
+
+    def untagged_base_version(image: str) -> str:
+        labels = json.loads(docker("image", "inspect", "--format",
+                                   "{{json .Config.Labels}}", image).stdout or "null") or {}
+        steps = docker("image", "history", "--no-trunc", "--format", "{{.CreatedBy}}",
+                       image).stdout.splitlines()
+        if labels.get("org.opencontainers.image.source") != BASE_SOURCE or \
+                steps[:1] != [BASE_LAST_STEP]:
+            return ""
+        return labels.get("org.opencontainers.image.version", "")
+
     try:
         tags = docker("image", "ls", BASE_REPOSITORY, "--format", "{{.Tag}}").stdout.split()
+        candidates = [(f"{BASE_REPOSITORY}:{tag}",) * 2 for tag in tags if outdated(tag)]
+        for untagged in docker("image", "ls", "--no-trunc", "--filter", "dangling=true",
+                               "--format", "{{.ID}}").stdout.split():
+            version = untagged_base_version(untagged)
+            if outdated(version):
+                candidates.append((untagged, f"{BASE_REPOSITORY}:{version} (untagged)"))
         removed = []
-        for tag in tags:
-            version = _base_version(tag)
-            if current is None or version is None or version >= current:
-                continue
-            image = f"{BASE_REPOSITORY}:{tag}"
-            exited = docker("ps", "-a", "--filter", f"ancestor={image}",
+        for reference, name in candidates:
+            exited = docker("ps", "-a", "--filter", f"ancestor={reference}",
                             "--filter", "status=exited", "--filter", "status=created",
                             "--format", '{{.ID}} {{.Label "com.docker.compose.project"}}').stdout
             stale = [line.split()[0] for line in exited.splitlines()
@@ -242,13 +265,13 @@ def retire_old_base_images(image: str | None = None) -> list[str]:
             # Docker only untags an image that still has another tag, even one
             # a container runs on, so check for users here instead of relying
             # on Docker to refuse.
-            users = docker("ps", "-a", "-q", "--filter", f"ancestor={image}")
+            users = docker("ps", "-a", "-q", "--filter", f"ancestor={reference}")
             if users.returncode != 0 or users.stdout.strip():
                 continue
-            if docker("image", "rm", image).returncode == 0:
-                removed.append(image)
+            if docker("image", "rm", reference).returncode == 0:
+                removed.append(name)
         return removed
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         return []
 
 

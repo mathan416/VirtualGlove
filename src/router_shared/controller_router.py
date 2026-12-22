@@ -47,6 +47,8 @@ MAX_SOURCES = 16
 DEVICE_NAME = "VirtualGlove Merged Player {}"
 DEVICE_PRODUCT_BASE = 0x5650
 CONFIG_NAME = "controller-router.json"
+# Power Glove games read the glove as Player 1; Buddy owns Player 2.
+VIRTUALGLOVE_PLAYER = 1
 DISCOVERY_INTERVAL_SECONDS = 1.0
 # Detecting a game scans every process in /proc (RetroArch, registered native
 # hosts and each installed provider), which can take a quarter second on a Pi.
@@ -201,6 +203,37 @@ def migrate_player1(old_path: Path, new_path: Path, platform: str) -> dict[str, 
                               "virtualglove_player": 1, "physical_scope": "all"})
     atomic_write(new_path, json.dumps(config, indent=2) + "\n")
     return config
+
+
+def default_virtualglove(config: dict[str, Any] | None, platform: str,
+                         candidates: list[dict]) -> dict[str, Any]:
+    """Put VirtualGlove on Player 1 unless a player is already chosen for it.
+
+    Player 1 replaces the console's own first pad during games, so a connected
+    gamepad joins it there when no gamepad is assigned to Player 1 yet.
+    """
+    if config is not None and config.get("virtualglove_player"):
+        return config
+    pads = [item for item in candidates
+            if not item["name"].startswith(("VirtualGlove", "R.O.B. Vision"))]
+    if config is None:
+        players = [{"player": number, "sources": [_saved_source(item)]}
+                   for number, item in enumerate(pads[:4], 1)]
+        return validate_config({"format": FORMAT, "platform": platform, "players": players,
+                                "virtualglove_player": VIRTUALGLOVE_PLAYER,
+                                "physical_scope": "nes"})
+    updated = copy.deepcopy(config)
+    updated["virtualglove_player"] = VIRTUALGLOVE_PLAYER
+    if not any(entry["player"] == VIRTUALGLOVE_PLAYER and entry["sources"]
+               for entry in updated["players"]):
+        assigned = {source["id"] for entry in updated["players"] for source in entry["sources"]}
+        free = next((item for item in pads if item["id"] not in assigned), None)
+        if free is not None:
+            updated["players"] = [entry for entry in updated["players"]
+                                  if entry["player"] != VIRTUALGLOVE_PLAYER]
+            updated["players"].insert(0, {"player": VIRTUALGLOVE_PLAYER,
+                                          "sources": [_saved_source(free)]})
+    return validate_config(updated)
 
 
 def enabled_players(config: dict[str, Any]) -> list[int]:
@@ -1030,7 +1063,7 @@ class RouterStore:
     def _default(self) -> dict[str, Any]:
         """Return an inactive configuration for an unconfigured platform."""
         return {"format": FORMAT, "platform": self.platform, "players": [],
-                "virtualglove_player": None, "physical_scope": "nes"}
+                "virtualglove_player": VIRTUALGLOVE_PLAYER, "physical_scope": "nes"}
 
     def read(self) -> dict[str, Any]:
         """Return configuration, revision, rollback state, and inventory."""

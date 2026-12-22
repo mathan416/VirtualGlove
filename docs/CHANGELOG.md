@@ -12,6 +12,11 @@ result before naming the underlying mechanism.
 
 ## [Unreleased]
 
+### Fixed
+
+- VirtualGlove now always starts on Player 1. A RetroPie console could be paired and receive the glove's movements but ignore them in games, because VirtualGlove was left without a player when R.O.B. Vision set up Controller Router first. The installer now sets Player 1, adds a connected gamepad there if none is assigned, and keeps any player you chose.
+- Starting the UNO Q now also removes an old App Lab base image that lost its name during an App Lab update. Clean-up looked for images by name, so one could stay behind and take up about 900 MB of the small system disk. Images still in use, and images built on top of the base image, are kept.
+
 ## [0.8.3] - 2026-11-24
 
 Bundles Controller Router 0.4.1.
