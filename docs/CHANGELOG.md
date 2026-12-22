@@ -12,11 +12,6 @@ result before naming the underlying mechanism.
 
 ## [Unreleased]
 
-### Fixed
-
-- Controller Router no longer leaves hidden `.connections.json.*` temporary files on the UNO Q. A write cut short when the portal stopped left one behind; the next write now removes any older than a minute.
-- Installing on an older RetroPie image no longer stops because Raspbian Buster's package repository moved. The installer now switches active Buster entries to `legacy.raspbian.org`, keeps a backup, and continues.
-
 ## [0.8.3] - 2026-11-24
 
 Bundles Controller Router 0.4.1.
@@ -30,6 +25,11 @@ Bundles Controller Router 0.4.1.
 - Installs, upgrades and Wi-Fi deployments keep only the newest routine backup instead of up to five or twelve. Named backups, and any marked `.virtualglove-keep`, are still never removed.
 - A second UNO Q installation started while one is running now stops straight away with a message, instead of running alongside it. Overlapping runs could swap the shared Controller Router files out of order.
 - Controller Router no longer copies retired files or old `.before-…` backup copies from an app's bundled copy into the installed Router, and removes any it finds there.
+
+### Fixed
+
+- Updated 2026-12-22: Controller Router no longer leaves hidden `.connections.json.*` temporary files on the UNO Q. A write cut short when the portal stopped left one behind; the next write now removes any older than a minute.
+- Updated 2026-12-22: installing on an older RetroPie image no longer stops because Raspbian Buster's package repository moved. The installer now switches active Buster entries to `legacy.raspbian.org`, keeps a backup, and continues.
 
 ## [0.8.2] - 2026-11-18
 
