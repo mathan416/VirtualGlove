@@ -2,7 +2,7 @@ VIRTUALGLOVE - FILE HIERARCHY AND CODE REVIEW MAP
 ===================================================
 Source: repository root
 Project version: 0.8.3
-Git-visible files: 829
+Git-visible files: 809
 Python test modules: 81
 Standalone browser checks: 5
 JavaScript browser harnesses: 7
@@ -182,7 +182,7 @@ stable individual-download paths.
 
 COMPLETE GIT-VISIBLE INVENTORY
 ------------------------------
-829 tracked or non-ignored files are present in this checkout. Ignored
+809 tracked or non-ignored files are present in this checkout. Ignored
 virtual environments, private data, generated installers, and build products
 are intentionally omitted.
 
@@ -740,28 +740,6 @@ are intentionally omitted.
 |   |   |-- VirtualGlove-Third-Party-Notices.pdf
 |   |   `-- VirtualGlove-Troubleshooting.pdf
 |   `-- website
-|       |-- VirtualGlove-Website
-|       |   |-- assets
-|       |   |   |-- about.css
-|       |   |   |-- dashboard.png
-|       |   |   |-- dock-v1.png
-|       |   |   |-- dock-v2-1.png
-|       |   |   |-- engineering.css
-|       |   |   |-- iain-virtualglove-recognition.jpg
-|       |   |   |-- pixel-pal-coach.png
-|       |   |   |-- pixel-pal-ready.png
-|       |   |   |-- site.css
-|       |   |   |-- site.js
-|       |   |   |-- uno-case.png
-|       |   |   |-- virtualglove-controller-camera.jpg
-|       |   |   |-- virtualglove-gameplay-poster.jpg
-|       |   |   |-- virtualglove-gameplay.mp4
-|       |   |   `-- virtualglove-logo.png
-|       |   |-- about.html
-|       |   |-- build.html
-|       |   |-- engineering.html
-|       |   |-- index.html
-|       |   `-- install.html
 |       `-- VirtualGlove-Website.zip
 |-- python
 |   |-- worker-wheels
