@@ -12,12 +12,6 @@ result before naming the underlying mechanism.
 
 ## [Unreleased]
 
-### Fixed
-
-- The Super Glove Ball glove core now installs on a Raspberry Pi 3 running 32-bit RetroPie Buster. The installer mistook the Pi 3 for an older board and chose a core that Buster cannot load, so the game stayed in joystick mode. Older ARMv7 boards now fall back to the ARMv6 core when their own core cannot load.
-- VirtualGlove now always starts on Player 1. A RetroPie console could be paired and receive the glove's movements but ignore them in games, because VirtualGlove was left without a player when R.O.B. Vision set up Controller Router first. The installer now sets Player 1, adds a connected gamepad there if none is assigned, and keeps any player you chose.
-- Starting the UNO Q now also removes an old App Lab base image that lost its name during an App Lab update. Clean-up looked for images by name, so one could stay behind and take up about 900 MB of the small system disk. Images still in use, and images built on top of the base image, are kept.
-
 ## [0.8.3] - 2026-11-24
 
 Bundles Controller Router 0.4.1.
@@ -34,6 +28,9 @@ Bundles Controller Router 0.4.1.
 
 ### Fixed
 
+- Updated 2026-12-22: The Super Glove Ball glove core now installs on a Raspberry Pi 3 running 32-bit RetroPie Buster. The installer mistook the Pi 3 for an older board and chose a core that Buster cannot load, so the game stayed in joystick mode. Older ARMv7 boards now fall back to the ARMv6 core when their own core cannot load.
+- Updated 2026-12-22: VirtualGlove now always starts on Player 1. A RetroPie console could be paired and receive the glove's movements but ignore them in games, because VirtualGlove was left without a player when R.O.B. Vision set up Controller Router first. The installer now sets Player 1, adds a connected gamepad there if none is assigned, and keeps any player you chose.
+- Updated 2026-12-22: Starting the UNO Q now also removes an old App Lab base image that lost its name during an App Lab update. Clean-up looked for images by name, so one could stay behind and take up about 900 MB of the small system disk. Images still in use, and images built on top of the base image, are kept.
 - Updated 2026-12-22: Controller Router no longer leaves hidden `.connections.json.*` temporary files on the UNO Q. A write cut short when the portal stopped left one behind; the next write now removes any older than a minute.
 - Updated 2026-12-22: installing on an older RetroPie image no longer stops because Raspbian Buster's package repository moved. The installer now switches active Buster entries to `legacy.raspbian.org`, keeps a backup, and continues.
 
