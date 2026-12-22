@@ -6,6 +6,7 @@
 # Copyright (c) 2026 Iain Bennett
 # SPDX-License-Identifier: MIT
 # Change log:
+#   2026-12-22 - Recognized ARMv8 Pis running 32-bit kernels and added an ARMv6 fallback.
 #   2026-09-20 - Added RetroPie target, source, ELF, and runtime verification.
 # Full history: docs/CHANGELOG.md and Git history.
 
@@ -64,6 +65,11 @@ def detect_target(machine, cpuinfo="", runtime=None):
     architecture = re.search(r"^CPU architecture\s*:\s*(\d+)", cpuinfo,
                              flags=re.MULTILINE | re.IGNORECASE)
     cpu_generation = int(architecture.group(1)) if architecture else None
+    # A 32-bit kernel reports "CPU architecture: 7" on ARMv8 boards such as the
+    # Pi 3. The crc32 instructions exist only from ARMv8, so they identify it.
+    if cpu_generation == 7 and re.search(r"^Features\s*:.*\bcrc32\b", cpuinfo,
+                                         flags=re.MULTILINE | re.IGNORECASE):
+        cpu_generation = 8
     if runtime_is_arm32:
         if machine.startswith("armv6") or cpu_generation == 6:
             return "armv6"
@@ -80,6 +86,27 @@ def detect_target(machine, cpuinfo="", runtime=None):
     if machine.startswith("armv7"):
         return "armv8_32" if cpu_generation is not None and cpu_generation >= 8 else "armv7"
     raise ValueError("Unsupported RetroPie CPU architecture: " + machine)
+
+
+def candidate_targets(target):
+    """Return usable core targets, best first; ARMv7 can also run the ARMv6 core."""
+    return (target, "armv6") if target == "armv7" else (target,)
+
+
+def loadable_core(manifest_path, target):
+    """Return the first candidate core that verifies and loads on this system."""
+    failure = None
+    for candidate in candidate_targets(target):
+        entry = manifest_entry(manifest_path, candidate)
+        if entry is None:
+            continue
+        core = (Path(manifest_path).resolve().parent / entry["file"]).resolve()
+        try:
+            verify(manifest_path, core, candidate, load=True)
+            return core
+        except (OSError, ValueError) as error:
+            failure = failure or error
+    raise failure or ValueError("No packaged native core for RetroPie " + target)
 
 
 def manifest_entry(manifest_path, target):
@@ -199,8 +226,11 @@ def main(argv=None):
     if entry is None:
         raise ValueError("No packaged native core for RetroPie " + target)
     if args.resolve_core:
-        if args.core is not None or args.load:
-            parser.error("--resolve-core cannot be combined with --core or --load")
+        if args.core is not None:
+            parser.error("--resolve-core cannot be combined with --core")
+        if args.load:
+            print(loadable_core(args.manifest, target))
+            return 0
         print((args.manifest.resolve().parent / entry["file"]).resolve())
         return 0
     if args.core is None:

@@ -36,13 +36,8 @@ if [ ! -f "$manifest" ] || [ ! -f "$verifier" ]; then
 fi
 machine=$(uname -m)
 if ! core=$(python3 "$verifier" --manifest "$manifest" --machine "$machine" \
-    --runtime "$retroarch" --resolve-core); then
-  printf '%s\n' "ACTION  No compatible packaged RetroPie core was selected; the existing core was left unchanged and FCEUmm remains available." >&2
-  exit 3
-fi
-if ! python3 "$verifier" --manifest "$manifest" --machine "$machine" \
-    --runtime "$retroarch" --core "$core" --load; then
-  printf '%s\n' "ACTION  The packaged RetroPie core did not load safely; the existing core was left unchanged and FCEUmm remains available." >&2
+    --runtime "$retroarch" --resolve-core --load); then
+  printf '%s\n' "ACTION  No packaged RetroPie core loads on this system; the existing core was left unchanged and FCEUmm remains available." >&2
   exit 4
 fi
 source_archive=$(dirname "$core")/nestopia-powerglove-source.tar.gz

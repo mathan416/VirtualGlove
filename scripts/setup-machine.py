@@ -1216,12 +1216,10 @@ def check_retropie(report):
             cpuinfo = Path("/proc/cpuinfo").read_text(errors="replace")
             runtime = Path("/opt/retropie/emulators/retroarch/bin/retroarch")
             target = verifier["detect_target"](platform.machine(), cpuinfo, runtime)
-            entry = verifier["manifest_entry"](
-                SOURCE / "native/retropie/manifest.json", target
-            )
-            raw = native.read_bytes()
-            packaged = (entry is not None and len(raw) == entry["size"]
-                        and hashlib.sha256(raw).hexdigest() == entry["sha256"])
+            entries = [verifier["manifest_entry"](SOURCE / "native/retropie/manifest.json", name)
+                       for name in verifier["candidate_targets"](target)]
+            digest = hashlib.sha256(native.read_bytes()).hexdigest()
+            packaged = any(entry is not None and digest == entry["sha256"] for entry in entries)
         except (OSError, ValueError, KeyError):
             packaged = False
         report.check("Native core matches this RetroArch ABI", packaged, pending=True)

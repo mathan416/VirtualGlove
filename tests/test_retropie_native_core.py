@@ -17,6 +17,7 @@ import runpy
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +52,9 @@ class RetroPieNativeCoreTests(unittest.TestCase):
         self.assertEqual(detect("armv6l"), "armv6")
         self.assertEqual(detect("armv7l", "CPU architecture: 7\n"), "armv7")
         self.assertEqual(detect("armv7l", "CPU architecture : 8\n"), "armv8_32")
+        # Pi 3 on 32-bit RetroPie: an ARMv8 CPU whose kernel reports architecture 7.
+        self.assertEqual(detect("armv7l", "Features\t: half thumb neon vfpv4 evtstrm crc32\n"
+                                          "CPU architecture: 7\n"), "armv8_32")
         self.assertEqual(detect("armv8l"), "armv8_32")
         self.assertEqual(detect("aarch64"), "aarch64")
         self.assertEqual(detect("x86_64"), "x86_64")
@@ -74,6 +78,27 @@ class RetroPieNativeCoreTests(unittest.TestCase):
             self.assertEqual(detect("aarch64", cpuinfo, arm32), "armv8_32")
             self.assertEqual(detect("aarch64", cpuinfo, arm64), "aarch64")
             self.assertEqual(detect("aarch64", cpuinfo, x86_64), "x86_64")
+
+    def test_armv7_falls_back_to_armv6_when_its_core_cannot_load(self):
+        manifest = ROOT / "native/retropie/manifest.json"
+        choose = VERIFY["loadable_core"]
+        tried = []
+
+        def verify(_manifest, _core, target, load=False):
+            self.assertTrue(load)
+            tried.append(target)
+            if target in broken:
+                raise OSError(target + " needs a newer libstdc++")
+
+        with patch.dict(choose.__globals__, {"verify": verify}):
+            broken = {"armv7"}
+            self.assertEqual(choose(manifest, "armv7").parent.name, "armv6")
+            self.assertEqual(tried, ["armv7", "armv6"])
+            broken = {"armv7", "armv6", "aarch64"}
+            with self.assertRaisesRegex(OSError, "armv7 needs"):
+                choose(manifest, "armv7")
+            with self.assertRaisesRegex(OSError, "aarch64 needs"):
+                choose(manifest, "aarch64")
 
     def test_tampered_core_is_rejected(self):
         source_root = ROOT / "native/retropie"

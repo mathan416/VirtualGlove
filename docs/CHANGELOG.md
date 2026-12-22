@@ -14,6 +14,7 @@ result before naming the underlying mechanism.
 
 ### Fixed
 
+- The Super Glove Ball glove core now installs on a Raspberry Pi 3 running 32-bit RetroPie Buster. The installer mistook the Pi 3 for an older board and chose a core that Buster cannot load, so the game stayed in joystick mode. Older ARMv7 boards now fall back to the ARMv6 core when their own core cannot load.
 - VirtualGlove now always starts on Player 1. A RetroPie console could be paired and receive the glove's movements but ignore them in games, because VirtualGlove was left without a player when R.O.B. Vision set up Controller Router first. The installer now sets Player 1, adds a connected gamepad there if none is assigned, and keeps any player you chose.
 - Starting the UNO Q now also removes an old App Lab base image that lost its name during an App Lab update. Clean-up looked for images by name, so one could stay behind and take up about 900 MB of the small system disk. Images still in use, and images built on top of the base image, are kept.
 
